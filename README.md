@@ -176,6 +176,12 @@ lib/
 
 ## 更新日誌 / Changelog
 
+### v1.0.7 (2026-12-25)
+- 新增：新增單字本時可直接加入內建的日文 N5、英文基礎單字本
+- 新增：單字養成 — 圖鑑頁，複習就是餵食，生物會孵化、進化、退化
+- 修正：日文漢字改用日文字型顯示
+- 修正：讀音較長時單字列表排版溢出、小螢幕結算頁溢出
+
 ### v1.0.6 (2026-05-27)
 - 效能：編輯單字後僅刷新單字列表，不重複呼叫統計 API
 
@@ -284,6 +290,12 @@ lib/
 - 初始版本：登入、單字書管理、閃卡測驗、學習統計
 
 ---
+
+### v1.0.7 (2026-12-25)
+- Add: the built-in Japanese N5 and basic English word books can be added from the new-book dialog
+- Add: word creatures — a collection page; reviewing feeds creatures, which hatch, evolve and regress
+- Fixed: Japanese kanji are now shown with a Japanese font
+- Fixed: layout overflow in the word list with long readings, and on the result page on small screens
 
 ### v1.0.6 (2026-05-27)
 - Perf: Editing a word only refreshes the word list, skipping the stats API call

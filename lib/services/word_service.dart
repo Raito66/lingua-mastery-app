@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../models/creature.dart';
 import '../models/word.dart';
 import '../models/word_book.dart';
 import '../models/quiz_question.dart';
@@ -49,11 +50,18 @@ class WordService {
     return [];
   }
 
-  static Future<void> submitReview(int wordId, bool correct) async {
-    await ApiService.post('/api/review/result', {
+  /// 提交複習結果，回傳餵食前後的生物，失敗時回傳 null
+  static Future<FeedResult?> submitReview(int wordId, bool correct) async {
+    final res = await ApiService.post('/api/review/result', {
       'wordId': wordId,
       'correct': correct,
     });
+    if (res.statusCode != 200 || res.body.isEmpty) return null;
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    return FeedResult(
+      Creature.fromJson(data['before'] as Map<String, dynamic>?),
+      Creature.fromJson(data['after'] as Map<String, dynamic>?),
+    );
   }
 
   /// 回傳指定書本今日到期和新單字數量 (dueCount, newCount)，失敗時 throw Exception
@@ -74,14 +82,14 @@ class WordService {
     throw Exception('取得複習資料失敗 (${res.statusCode})');
   }
 
-  /// 回傳 bookId -> 今日待複習數（到期 + 新單字）
-  static Future<Map<int, int>> getReviewStats() async {
+  /// 回傳 bookId -> 今日待複習數（到期、新單字）
+  static Future<Map<int, ({int due, int fresh})>> getReviewStats() async {
     final res = await ApiService.get('/api/review/stats');
     if (res.statusCode == 200) {
       final List data = jsonDecode(res.body);
       return Map.fromEntries(data.map((e) => MapEntry(
         (e['bookId'] as num).toInt(),
-        (e['dueCount'] as num).toInt() + (e['newCount'] as num).toInt(),
+        (due: (e['dueCount'] as num).toInt(), fresh: (e['newCount'] as num).toInt()),
       )));
     }
     return {};
@@ -93,6 +101,27 @@ class WordService {
       'language': language,
     });
     return res.statusCode == 200;
+  }
+
+  /// 還沒加入的內建單字本；取不到時回空清單，不影響自行新增
+  static Future<List<BuiltinBook>> getAvailableBuiltinBooks() async {
+    try {
+      final res = await ApiService.get('/api/books/builtin');
+      if (res.statusCode != 200) return [];
+      final List data = jsonDecode(res.body);
+      return data.map((e) => BuiltinBook.fromJson(e)).where((b) => !b.added).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<bool> addBuiltinBook(String key) async {
+    try {
+      final res = await ApiService.post('/api/books/builtin/$key', {});
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<bool> updateBook(int bookId, String name, String language) async {

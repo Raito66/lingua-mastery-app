@@ -224,6 +224,7 @@ class _CardFace extends StatelessWidget {
           // 單字
           Text(
             word.word,
+            locale: wordLocale(word.language),
             style: TextStyle(
               color: Colors.white,
               fontSize: isJapanese ? 44 : 36,
@@ -277,20 +278,23 @@ class _CardFace extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 24),
-          // 例句
-          const Text('例句', style: TextStyle(color: Colors.white38, fontSize: 12)),
-          const SizedBox(height: 6),
-          Text(
-            word.example,
-            style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.5),
-          ),
-          if (word.exampleTranslation.isNotEmpty) ...[
+          // 例句（沒有例句時整段不顯示）
+          if (word.example.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            const Text('例句', style: TextStyle(color: Colors.white38, fontSize: 12)),
             const SizedBox(height: 6),
             Text(
-              word.exampleTranslation,
-              style: const TextStyle(color: Colors.white38, fontSize: 13, height: 1.4),
+              word.example,
+              locale: wordLocale(word.language),
+              style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.5),
             ),
+            if (word.exampleTranslation.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                word.exampleTranslation,
+                style: const TextStyle(color: Colors.white38, fontSize: 13, height: 1.4),
+              ),
+            ],
           ],
         ],
       ),

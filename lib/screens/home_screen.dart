@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/word_book.dart';
 import '../services/word_service.dart';
 import '../services/auth_service.dart';
+import 'collection_screen.dart';
 import 'flashcard_screen.dart';
 import 'quiz_screen.dart';
 import 'review_screen.dart';
@@ -21,11 +22,12 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   List<WordBook> _books = [];
   Map<String, dynamic>? _stats;
-  Map<int, int> _reviewCounts = {};
+  Map<int, ({int due, int fresh})> _reviewCounts = {};
   int _streak = 0;
   int _todayCount = 0;
   bool _loading = true;
   bool _loadError = false;
+  bool _openingDialog = false;
   String _email = '';
 
   @override
@@ -47,7 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ]);
       final books = results[0] as List<WordBook>;
       final stats = results[1] as Map<String, dynamic>?;
-      final reviewCounts = results[2] as Map<int, int>;
+      final reviewCounts = results[2] as Map<int, ({int due, int fresh})>;
       final streakData = results[3] as Map<String, dynamic>?;
       if (mounted) {
         setState(() {
@@ -67,8 +69,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _createBook() async {
+    if (_openingDialog) return; // 讀取清單期間連點，不重複開對話框
+    _openingDialog = true;
+    final builtinBooks = await WordService.getAvailableBuiltinBooks();
+    _openingDialog = false;
+    if (!mounted) return;
     final nameCtrl = TextEditingController();
     String selectedLanguage = 'JAPANESE';
+    bool submitting = false;
 
     await showDialog(
       context: context,
@@ -77,9 +85,46 @@ class _HomeScreenState extends State<HomeScreen> {
           backgroundColor: const Color(0xFF1A1A2E),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Text('新增單字本', style: TextStyle(color: Colors.white)),
+          scrollable: true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (builtinBooks.isNotEmpty) ...[
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('直接加入內建單字本',
+                      style: TextStyle(color: Colors.white70, fontSize: 13)),
+                ),
+                for (final b in builtinBooks)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: ListTile(
+                      tileColor: const Color(0xFF7C6AFA).withOpacity(0.15),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      enabled: !submitting,
+                      title: Text(
+                          '${b.language == 'JAPANESE' ? '🇯🇵' : '🇺🇸'} ${b.name} · ${b.wordCount} 個單字',
+                          style: const TextStyle(color: Colors.white, fontSize: 14)),
+                      subtitle: Text('來源：${b.source}',
+                          style: const TextStyle(color: Colors.white38, fontSize: 11)),
+                      onTap: () async {
+                        setDialogState(() => submitting = true);
+                        final ok = await WordService.addBuiltinBook(b.key);
+                        // 對話框可能已先被關掉，加入成功仍要更新首頁
+                        if (ctx.mounted && ModalRoute.of(ctx)?.isCurrent == true) Navigator.pop(ctx);
+                        if (!mounted) return;
+                        if (ok) {
+                          _load();
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('加入失敗，請稍後再試')),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                const Divider(color: Colors.white12, height: 32),
+              ],
               TextField(
                 controller: nameCtrl,
                 style: const TextStyle(color: Colors.white),
@@ -285,6 +330,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) _load();
   }
 
+  Future<void> _goToCollection(WordBook book) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => CollectionScreen(book: book)),
+    );
+    if (mounted) _load();
+  }
+
   Future<void> _goToStats() async {
     await Navigator.push(
       context,
@@ -366,7 +419,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const Text('📚', style: TextStyle(fontSize: 48)),
                                 const SizedBox(height: 12),
                                 Text(
-                                  '還沒有單字本\n點右下角 + 新增一個吧！',
+                                  '還沒有單字本\n點右下角 + 加入內建的日文、英文單字本',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(color: Colors.white54, fontSize: 14),
                                 ),
@@ -498,7 +551,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildBookCard(WordBook book) {
     final isJapanese = book.language == 'JAPANESE';
     final color = isJapanese ? const Color(0xFFE53935) : const Color(0xFF3D5AFE);
-    final reviewCount = _reviewCounts[book.id] ?? 0;
+    final review = _reviewCounts[book.id] ?? (due: 0, fresh: 0);
+    final reviewCount = review.due + review.fresh;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -551,8 +605,32 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.only(left: 40),
-            child: Text('${book.wordCount} 個單字',
-                style: const TextStyle(color: Colors.white38, fontSize: 12)),
+            child: Row(
+              children: [
+                // 放大字體時換行，不擠出畫面
+                Expanded(
+                  child: Wrap(
+                    children: [
+                      Text('${book.wordCount} 個單字',
+                          style: const TextStyle(color: Colors.white38, fontSize: 12)),
+                      if (review.due > 0)
+                        Text(' · 🍖 ${review.due} 隻餓了',
+                            style: const TextStyle(color: Color(0xFFFF8A65), fontSize: 12)),
+                    ],
+                  ),
+                ),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _goToCollection(book),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                    child: Text('🥚 圖鑑 ›',
+                        style: TextStyle(
+                            color: Color(0xFFFFD54F), fontSize: 13, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           // ── 底部按鈕 ──

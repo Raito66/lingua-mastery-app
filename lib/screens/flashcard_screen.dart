@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import '../models/creature.dart';
 import '../models/word.dart';
 import '../models/word_book.dart';
 import '../services/word_service.dart';
@@ -69,34 +70,37 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
 
   bool _processing = false;
 
-  void _handleKnow() {
+  // 複習模式：送出後不等回應就換下一張，結果回來再顯示
+  final List<Future<void>> _pendingFeeds = [];
+  final List<String> _evolved = [];
+  String _message = '';
+
+  void _answer(bool known) {
     if (_processing) return;
     _processing = true;
-    final wordId = int.tryParse(_words[_currentIndex].id);
+    final word = _words[_currentIndex];
+    final wordId = int.tryParse(word.id);
     if (wordId != null) {
       if (widget.isReviewMode) {
-        WordService.submitReview(wordId, true).catchError((_) {});
+        _pendingFeeds.add(_feed(word, wordId, known));
       } else {
-        WordService.submitResult(wordId, true).catchError((_) {});
+        WordService.submitResult(wordId, known).catchError((_) {});
       }
     }
-    setState(() => _knownCount++);
+    setState(() => known ? _knownCount++ : _dontKnowCount++);
     _nextCard();
   }
 
-  void _handleDontKnow() {
-    if (_processing) return;
-    _processing = true;
-    final wordId = int.tryParse(_words[_currentIndex].id);
-    if (wordId != null) {
-      if (widget.isReviewMode) {
-        WordService.submitReview(wordId, false).catchError((_) {});
-      } else {
-        WordService.submitResult(wordId, false).catchError((_) {});
-      }
+  Future<void> _feed(Word word, int wordId, bool known) async {
+    try {
+      final result = await WordService.submitReview(wordId, known);
+      if (result == null) return;
+      final message = result.message(word, correct: known);
+      if (result.evolved) _evolved.add(message);
+      if (mounted) setState(() => _message = message);
+    } catch (e) {
+      debugPrint('[FlashcardScreen._feed] error: $e'); // 進度丟失不中斷流程
     }
-    setState(() => _dontKnowCount++);
-    _nextCard();
   }
 
   void _nextCard() {
@@ -111,8 +115,12 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
     }
   }
 
-  void _finish() {
-    if (!mounted) return;
+  Future<void> _finish() async {
+    // 等最後幾題的結果，才能列出這次進化的生物；網路太慢就不等
+    await Future.wait(_pendingFeeds)
+        .timeout(const Duration(seconds: 3), onTimeout: () => []);
+    // 等待期間使用者可能已按 X 離開，此時不能再換頁
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     final xpGained = _knownCount * 10;
     Navigator.pushReplacement(
       context,
@@ -125,6 +133,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
           knownCount: _knownCount,
           dontKnowCount: _dontKnowCount,
           xpGained: xpGained,
+          evolved: _evolved,
         ),
       ),
     );
@@ -212,15 +221,18 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            if (widget.isReviewMode)
+              _buildCreature(_words[_currentIndex].creature)
+            else
+              const SizedBox(height: 20),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: FlashcardWidget(
                   key: ValueKey(_words[_currentIndex].id),
                   word: _words[_currentIndex],
-                  onKnow: _handleKnow,
-                  onDontKnow: _handleDontKnow,
+                  onKnow: () => _answer(true),
+                  onDontKnow: () => _answer(false),
                   onSpeak: () => _speak(_words[_currentIndex].word),
                 ),
               ),
@@ -228,6 +240,35 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
             const SizedBox(height: 24),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCreature(Creature creature) {
+    final caption = creature.stage == 0
+        ? '會孵出什麼呢？'
+        : '${creature.stageName}${creature.hungry ? ' · 🍖 餓了' : ''}';
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      child: Row(
+        children: [
+          Text(creature.emoji, style: const TextStyle(fontSize: 40)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(caption, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                Text(
+                  _message,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xFFFFD54F), fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

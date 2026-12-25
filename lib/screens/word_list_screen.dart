@@ -591,20 +591,22 @@ class _WordListScreenState extends State<WordListScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                // 讀音放不下時換到下一行
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       word.word,
+                      locale: wordLocale(word.language),
                       style: const TextStyle(
                           color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
                     ),
-                    if (word.reading.isNotEmpty) ...[
-                      const SizedBox(width: 8),
+                    if (word.reading.isNotEmpty)
                       Text(
                         word.reading,
                         style: const TextStyle(color: Colors.white54, fontSize: 13),
                       ),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 4),

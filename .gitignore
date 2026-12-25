@@ -40,3 +40,6 @@ macos/Flutter/GeneratedPluginRegistrant.swift
 # Misc
 *.log
 coverage/
+
+# Release artifacts
+*.apk

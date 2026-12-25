@@ -1,3 +1,10 @@
+import 'dart:ui' show Locale;
+import 'creature.dart';
+
+/// 顯示單字用的語系；沒指定時，日文漢字會用中文字型顯示
+Locale wordLocale(String language) =>
+    Locale(language.toLowerCase() == 'japanese' ? 'ja' : 'en');
+
 class Word {
   final String id;
   final String word;
@@ -10,6 +17,7 @@ class Word {
   final String level;             // 'beginner' | 'intermediate' | 'advanced'
   final int proficiencyLevel;     // 0=未學習 1=學習中 2=已熟悉 3=已精通
   final String apiLevel;          // 原始 API level 值，如 JLPT_N5、TOEIC_300
+  final Creature creature;
 
   const Word({
     required this.id,
@@ -23,6 +31,7 @@ class Word {
     required this.level,
     this.proficiencyLevel = 0,
     this.apiLevel = '',
+    this.creature = const Creature(),
   });
 
   factory Word.fromJson(Map<String, dynamic> json, String language) {
@@ -53,6 +62,7 @@ class Word {
       level: _mapLevel(json['level'] as String? ?? ''),
       proficiencyLevel: (json['proficiencyLevel'] as int?) ?? 0,
       apiLevel: json['level'] as String? ?? '',
+      creature: Creature.fromJson(json['creature'] as Map<String, dynamic>?),
     );
   }
 

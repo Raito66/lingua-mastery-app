@@ -11,6 +11,7 @@ class ResultScreen extends StatelessWidget {
   final int knownCount;
   final int dontKnowCount;
   final int xpGained;
+  final List<String> evolved; // 這次孵化或進化的生物
 
   const ResultScreen({
     super.key,
@@ -21,6 +22,7 @@ class ResultScreen extends StatelessWidget {
     required this.knownCount,
     required this.dontKnowCount,
     required this.xpGained,
+    this.evolved = const [],
   });
 
   double get _accuracy => total == 0 ? 0 : knownCount / total;
@@ -58,64 +60,80 @@ class ResultScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: Column(
             children: [
-              const SizedBox(height: 20),
+              // 小螢幕或進化清單較長時可捲動，按鈕固定在底部
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                    const SizedBox(height: 20),
 
-              // ── 評等圓圈 ──
-              Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _gradeColor.withOpacity(0.1),
-                  border: Border.all(color: _gradeColor, width: 3),
-                  boxShadow: [
-                    BoxShadow(color: _gradeColor.withOpacity(0.3), blurRadius: 24),
-                  ],
-                ),
-                child: Center(
-                  child: Text(
-                    _grade,
-                    style: TextStyle(
-                      color: _gradeColor,
-                      fontSize: 52,
-                      fontWeight: FontWeight.bold,
+                    // ── 評等圓圈 ──
+                    Container(
+                      width: 120,
+                      height: 120,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _gradeColor.withOpacity(0.1),
+                        border: Border.all(color: _gradeColor, width: 3),
+                        boxShadow: [
+                          BoxShadow(color: _gradeColor.withOpacity(0.3), blurRadius: 24),
+                        ],
+                      ),
+                      child: Center(
+                        child: Text(
+                          _grade,
+                          style: TextStyle(
+                            color: _gradeColor,
+                            fontSize: 52,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ),
+                    const SizedBox(height: 20),
+
+                    Text(
+                      _encouragement,
+                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600),
+                      textAlign: TextAlign.center,
+                    ),
+                    for (final text in evolved)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(text,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Color(0xFFFFD54F), fontSize: 15)),
+                      ),
+                    const SizedBox(height: 32),
+
+                    // ── 統計卡片 ──
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1A1A2E),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.white.withOpacity(0.05)),
+                      ),
+                      child: Column(
+                        children: [
+                          _buildStatRow('✅ 答對', '$knownCount 個', const Color(0xFF69F0AE)),
+                          const SizedBox(height: 12),
+                          _buildStatRow('❌ 還需加強', '$dontKnowCount 個', const Color(0xFFFF5252)),
+                          const SizedBox(height: 12),
+                          _buildStatRow('📊 正確率', '${(_accuracy * 100).toStringAsFixed(0)}%', Colors.white70),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Divider(color: Colors.white12),
+                          ),
+                          _buildStatRow('⚡ 獲得 XP', '+$xpGained', const Color(0xFFFFD700)),
+                        ],
+                      ),
+                    ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
-
-              Text(
-                _encouragement,
-                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
-
-              // ── 統計卡片 ──
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1A1A2E),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withOpacity(0.05)),
-                ),
-                child: Column(
-                  children: [
-                    _buildStatRow('✅ 答對', '$knownCount 個', const Color(0xFF69F0AE)),
-                    const SizedBox(height: 12),
-                    _buildStatRow('❌ 還需加強', '$dontKnowCount 個', const Color(0xFFFF5252)),
-                    const SizedBox(height: 12),
-                    _buildStatRow('📊 正確率', '${(_accuracy * 100).toStringAsFixed(0)}%', Colors.white70),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                      child: Divider(color: Colors.white12),
-                    ),
-                    _buildStatRow('⚡ 獲得 XP', '+$xpGained', const Color(0xFFFFD700)),
-                  ],
-                ),
-              ),
-              const Spacer(),
+              const SizedBox(height: 16),
 
               // ── 按鈕區 ──
               Row(

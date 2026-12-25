@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import '../models/quiz_question.dart';
+import '../models/word.dart';
 import '../models/word_book.dart';
 import '../services/word_service.dart';
 
@@ -254,6 +255,7 @@ class _QuizScreenState extends State<QuizScreen> {
                       child: Column(
                         children: [
                           Text(q.word,
+                              locale: wordLocale(q.language),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                   color: Colors.white,
