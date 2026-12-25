@@ -37,7 +37,7 @@ LinguaMastery 行動應用程式，使用 Flutter 開發，支援 Android 平台
 - 單字養成（每個單字是一隻生物，複習就是餵食，圖鑑可看孵化與進化進度）
 - 學習結果統計（全局 + 每本書獨立練習次數與準確率）
 - 每日學習 Streak（🔥 連續天數 + 今天背了幾個單字）
-- 會員專區（顯示名稱編輯、更改密碼、關於頁）
+- 會員專區（顯示名稱編輯、更改密碼、登出其他裝置、關於頁）
 
 ### 安裝（手機直接使用）
 
@@ -142,7 +142,7 @@ Mobile application for LinguaMastery, a gamified language learning platform. Bui
 - Word creatures (each word is a creature; reviewing feeds it, and a collection screen shows how they hatch and evolve)
 - Learning result statistics (global + per-book study count and accuracy)
 - Daily learning streak (🔥 consecutive days + today's count)
-- Member profile (edit display name, change password, About page)
+- Member profile (edit display name, change password, sign out other devices, About page)
 
 ### Install (on your phone)
 
@@ -215,6 +215,10 @@ All three projects share one roadmap: see the [API README](https://github.com/Ra
 ---
 
 ## 更新日誌 / Changelog
+
+### v1.1.1 (2026-12-26)
+- 新增：持續使用會自動延長登入，90 天沒使用才需重新登入
+- 新增：會員專區可以登出其他裝置，手機遺失時不用改密碼
 
 ### v1.1.0 (2026-12-25)
 - 改善：登入維持 30 天，不用每天重新登入
@@ -351,6 +355,10 @@ All three projects share one roadmap: see the [API README](https://github.com/Ra
 - 初始版本：登入、單字書管理、閃卡測驗、學習統計
 
 ---
+
+### v1.1.1 (2026-12-26)
+- Add: you stay signed in while you keep using it; signing in again is only needed after 90 days without use
+- Add: sign out other devices from the profile page, without changing your password
 
 ### v1.1.0 (2026-12-25)
 - Improved: stay signed in for 30 days instead of signing in every day

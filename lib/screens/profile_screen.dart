@@ -279,6 +279,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _logoutOthers() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1A1A2E),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('登出其他裝置', style: TextStyle(color: Colors.white)),
+        content: const Text(
+          '其他手機和瀏覽器都要重新登入，這台維持登入。手機遺失時可以用。',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消', style: TextStyle(color: Colors.white54)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('確認登出', style: TextStyle(color: Color(0xFF7C6AFA))),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final ok = await AuthService.logoutOthers();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(ok ? '其他裝置都已登出' : '登出失敗，請稍後再試')),
+    );
+  }
+
   Future<void> _logout() async {
     await AuthService.logout();
     if (!mounted) return;
@@ -376,6 +407,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       icon: Icons.lock_outline_rounded,
                       label: '更改密碼',
                       onTap: _changePassword,
+                    ),
+                    const SizedBox(height: 12),
+                    _settingTile(
+                      icon: Icons.phonelink_erase_rounded,
+                      label: '登出其他裝置',
+                      onTap: _logoutOthers,
                     ),
 
                     const SizedBox(height: 16),

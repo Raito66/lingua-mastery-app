@@ -102,6 +102,7 @@ class AuthService {
   static Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('token');
+    _loggingOutOthers = null; // 換帳號後不能沿用上一個帳號的請求
     await prefs.remove('email');
   }
 
@@ -139,23 +140,51 @@ class AuthService {
     }
   }
 
+  /// 改密碼或登出其他裝置後，之前的登入都會失效，這台換成回傳的新 token 繼續
+  static Future<void> _keepSignedIn(String responseBody, {required String? account}) async {
+    final prefs = await SharedPreferences.getInstance();
+    // 等待時如果已經登出或換了帳號，就不能再變回原本的登入
+    if (prefs.getString('token') == null || prefs.getString('email') != account) return;
+    await prefs.setString('token', jsonDecode(responseBody)['token']);
+  }
+
+  static Future<String?> _currentAccount() async =>
+      (await SharedPreferences.getInstance()).getString('email');
+
   /// null = 成功，字串 = 錯誤訊息
   static Future<String?> changePassword(String currentPassword, String newPassword) async {
     try {
+      final account = await _currentAccount();
       final res = await ApiService.put('/api/profile/password', {
         'currentPassword': currentPassword,
         'newPassword': newPassword,
       });
       if (res.statusCode == 200) {
-        // 改密碼後舊的登入會失效，換成新的 token
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('token', jsonDecode(res.body)['token']);
+        await _keepSignedIn(res.body, account: account);
         return null;
       }
       final data = res.body.isNotEmpty ? jsonDecode(res.body) : {};
       return data['message'] as String? ?? '更改失敗';
     } catch (_) {
       return '更新失敗，請稍後再試';
+    }
+  }
+
+  static Future<bool>? _loggingOutOthers;
+
+  /// 連按時共用同一次請求；送兩次的話，第二次會用到剛失效的 token，連這台也被登出
+  static Future<bool> logoutOthers() =>
+      _loggingOutOthers ??= _logoutOthers().whenComplete(() => _loggingOutOthers = null);
+
+  static Future<bool> _logoutOthers() async {
+    try {
+      final account = await _currentAccount();
+      final res = await ApiService.post('/api/profile/logout-others', {});
+      if (res.statusCode != 200) return false;
+      await _keepSignedIn(res.body, account: account);
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 }
