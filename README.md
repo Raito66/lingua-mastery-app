@@ -88,6 +88,7 @@ lib/
     ├── forgot_password_screen.dart
     ├── reset_password_screen.dart
     ├── home_screen.dart
+    ├── library_screen.dart
     ├── word_list_screen.dart
     ├── flashcard_screen.dart
     ├── quiz_screen.dart
@@ -97,6 +98,10 @@ lib/
     ├── stats_screen.dart
     └── profile_screen.dart
 ```
+
+### 開發規劃
+
+三個專案共用一份規劃，請看 [API 專案的 README](https://github.com/Raito66/lingua-mastery-api#開發規劃)。
 
 ---
 
@@ -184,6 +189,7 @@ lib/
     ├── forgot_password_screen.dart
     ├── reset_password_screen.dart
     ├── home_screen.dart
+    ├── library_screen.dart
     ├── word_list_screen.dart
     ├── flashcard_screen.dart
     ├── quiz_screen.dart
@@ -193,6 +199,10 @@ lib/
     ├── stats_screen.dart
     └── profile_screen.dart
 ```
+
+### Roadmap
+
+All three projects share one roadmap: see the [API README](https://github.com/Raito66/lingua-mastery-api#roadmap).
 
 ---
 
