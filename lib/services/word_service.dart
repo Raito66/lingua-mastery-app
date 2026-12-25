@@ -32,22 +32,18 @@ class WordService {
     return {};
   }
 
-  static Future<List<Word>> getStudyWords(int bookId) async {
-    final res = await ApiService.get('/api/study/$bookId');
-    if (res.statusCode == 200) {
-      final List data = jsonDecode(res.body);
-      return data.map((e) => Word.fromApiJson(e)).toList();
-    }
-    return [];
-  }
+  /// 失敗時 throw Exception
+  static Future<List<Word>> getStudyWords(int bookId) => _getCards('/api/study/$bookId');
 
-  static Future<List<Word>> getReviewWords(int bookId) async {
-    final res = await ApiService.get('/api/review/$bookId');
-    if (res.statusCode == 200) {
-      final List data = jsonDecode(res.body);
-      return data.map((e) => Word.fromApiJson(e)).toList();
-    }
-    return [];
+  /// keepGoing：今天的都做完後，再多拿一些新單字；失敗時 throw Exception
+  static Future<List<Word>> getReviewWords(int bookId, {bool keepGoing = false}) =>
+      _getCards('/api/review/$bookId?keepGoing=$keepGoing');
+
+  static Future<List<Word>> _getCards(String path) async {
+    final res = await ApiService.get(path);
+    if (res.statusCode != 200) throw Exception('取得單字失敗 (${res.statusCode})');
+    final List data = jsonDecode(res.body);
+    return data.map((e) => Word.fromApiJson(e)).toList();
   }
 
   /// 提交複習結果，回傳餵食前後的生物，失敗時回傳 null
@@ -103,16 +99,20 @@ class WordService {
     return res.statusCode == 200;
   }
 
-  /// 還沒加入的內建單字本；取不到時回空清單，不影響自行新增
-  static Future<List<BuiltinBook>> getAvailableBuiltinBooks() async {
-    try {
-      final res = await ApiService.get('/api/books/builtin');
-      if (res.statusCode != 200) return [];
-      final List data = jsonDecode(res.body);
-      return data.map((e) => BuiltinBook.fromJson(e)).where((b) => !b.added).toList();
-    } catch (_) {
-      return [];
-    }
+  /// 單字庫的所有單字本，失敗時 throw Exception
+  static Future<List<BuiltinBook>> getLibrary() async {
+    final res = await ApiService.get('/api/books/builtin');
+    if (res.statusCode != 200) throw Exception('取得單字庫失敗 (${res.statusCode})');
+    final List data = jsonDecode(res.body);
+    return data.map((e) => BuiltinBook.fromJson(e)).toList();
+  }
+
+  /// 預覽單字庫某一本的前幾個單字，失敗時 throw Exception
+  static Future<List<BuiltinWord>> previewBuiltinBook(String key) async {
+    final res = await ApiService.get('/api/books/builtin/$key/words');
+    if (res.statusCode != 200) throw Exception('取得預覽失敗 (${res.statusCode})');
+    final List data = jsonDecode(res.body);
+    return data.map((e) => BuiltinWord.fromJson(e)).toList();
   }
 
   static Future<bool> addBuiltinBook(String key) async {
@@ -218,6 +218,19 @@ class WordService {
       return jsonDecode(res.body);
     }
     return null;
+  }
+
+  /// 「今天背了幾個單字」的說明文字；還沒背或取不到時回傳 null
+  static Future<String?> getTodaySummary() async {
+    try {
+      final data = await getStreak().timeout(const Duration(seconds: 3));
+      final words = (data?['todayWords'] as int?) ?? 0;
+      final fresh = (data?['todayNewWords'] as int?) ?? 0;
+      if (words == 0) return null;
+      return '今天一共背了 $words 個單字 👏${fresh > 0 ? '\n其中 $fresh 個是新學的' : ''}';
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<List<QuizQuestion>> getQuizQuestions(int bookId) async {

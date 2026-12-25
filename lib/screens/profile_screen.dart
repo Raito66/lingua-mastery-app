@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/auth_service.dart';
 import 'login_screen.dart';
 
@@ -43,6 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _editDisplayName() async {
     final ctrl = TextEditingController(text: _profile?.displayName ?? '');
     String? error;
+    bool saving = false;
 
     await showDialog(
       context: context,
@@ -80,19 +82,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: const Text('取消', style: TextStyle(color: Colors.white54)),
             ),
             TextButton(
-              onPressed: () async {
+              onPressed: saving ? null : () async {
                 final name = ctrl.text.trim();
                 if (name.isEmpty) {
                   setDialogState(() => error = '顯示名稱不能為空');
                   return;
                 }
+                setDialogState(() => saving = true);
                 final err = await AuthService.updateProfile(name);
-                if (!context.mounted) return;
+                if (err == null && mounted) _loadProfile();
+                if (!ctx.mounted || ModalRoute.of(ctx)?.isCurrent != true) return;
                 if (err != null) {
-                  setDialogState(() => error = err);
+                  setDialogState(() { error = err; saving = false; });
                 } else {
                   Navigator.pop(ctx);
-                  _loadProfile();
+                }
+              },
+              child: const Text('儲存', style: TextStyle(color: Color(0xFF7C6AFA))),
+            ),
+          ],
+        ),
+      ),
+    );
+    ctrl.dispose();
+  }
+
+  Future<void> _editDailyGoal() async {
+    final ctrl = TextEditingController(text: '${_profile?.dailyNewGoal ?? 10}');
+    String? error;
+    bool saving = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: const Color(0xFF1A1A2E),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('每日新單字目標', style: TextStyle(color: Colors.white)),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('每本單字本每天要學幾個新單字（1 到 1000）。到期的複習另外算，達標後也可以繼續背。',
+                  style: TextStyle(color: Colors.white54, fontSize: 13)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  errorText: error,
+                  filled: true,
+                  fillColor: Colors.white10,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('取消', style: TextStyle(color: Colors.white54)),
+            ),
+            TextButton(
+              onPressed: saving ? null : () async {
+                final goal = int.tryParse(ctrl.text);
+                if (goal == null || goal < 1 || goal > 1000) {
+                  setDialogState(() => error = '請輸入 1 到 1000 的整數');
+                  return;
+                }
+                setDialogState(() => saving = true);
+                final ok = await AuthService.updateDailyGoal(goal);
+                if (ok && mounted) _loadProfile();
+                if (!ctx.mounted || ModalRoute.of(ctx)?.isCurrent != true) return;
+                if (ok) {
+                  Navigator.pop(ctx);
+                } else {
+                  setDialogState(() { error = '儲存失敗，請稍後再試'; saving = false; });
                 }
               },
               child: const Text('儲存', style: TextStyle(color: Color(0xFF7C6AFA))),
@@ -299,6 +367,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     // Settings
                     _settingTile(
+                      icon: Icons.flag_outlined,
+                      label: '每日新單字目標',
+                      value: '每本 ${_profile?.dailyNewGoal ?? 10} 個',
+                      onTap: _editDailyGoal,
+                    ),
+                    const SizedBox(height: 12),
+                    _settingTile(
                       icon: Icons.lock_outline_rounded,
                       label: '更改密碼',
                       onTap: _changePassword,
@@ -364,6 +439,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _settingTile({
     required IconData icon,
     required String label,
+    String? value,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
@@ -383,6 +459,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Text(label,
                   style: const TextStyle(color: Colors.white70, fontSize: 14)),
             ),
+            if (value != null)
+              Text(value, style: const TextStyle(color: Colors.white38, fontSize: 13)),
             const Icon(Icons.chevron_right_rounded, color: Colors.white24, size: 20),
           ],
         ),

@@ -5,13 +5,15 @@ import 'api_service.dart';
 class ProfileData {
   final String email;
   final String? displayName;
+  final int dailyNewGoal; // 每本單字本每天要學幾個新單字
 
-  ProfileData({required this.email, this.displayName});
+  ProfileData({required this.email, this.displayName, this.dailyNewGoal = 10});
 
   factory ProfileData.fromJson(Map<String, dynamic> json) {
     return ProfileData(
       email: json['email'] as String,
       displayName: json['displayName'] as String?,
+      dailyNewGoal: (json['dailyNewGoal'] as int?) ?? 10,
     );
   }
 }
@@ -117,20 +119,37 @@ class AuthService {
 
   /// null = 成功，字串 = 錯誤訊息
   static Future<String?> updateProfile(String displayName) async {
-    final res = await ApiService.put('/api/profile', {'displayName': displayName});
-    if (res.statusCode == 200) return null;
-    final data = res.body.isNotEmpty ? jsonDecode(res.body) : {};
-    return data['message'] as String? ?? '更新失敗';
+    try {
+      final res = await ApiService.put('/api/profile', {'displayName': displayName});
+      if (res.statusCode == 200) return null;
+      final data = res.body.isNotEmpty ? jsonDecode(res.body) : {};
+      return data['message'] as String? ?? '更新失敗';
+    } catch (_) {
+      return '儲存失敗，請稍後再試';
+    }
+  }
+
+  static Future<bool> updateDailyGoal(int goal) async {
+    try {
+      final res = await ApiService.put('/api/profile/daily-goal', {'dailyNewGoal': goal});
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// null = 成功，字串 = 錯誤訊息
   static Future<String?> changePassword(String currentPassword, String newPassword) async {
-    final res = await ApiService.put('/api/profile/password', {
-      'currentPassword': currentPassword,
-      'newPassword': newPassword,
-    });
-    if (res.statusCode == 200) return null;
-    final data = res.body.isNotEmpty ? jsonDecode(res.body) : {};
-    return data['message'] as String? ?? '更改失敗';
+    try {
+      final res = await ApiService.put('/api/profile/password', {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      });
+      if (res.statusCode == 200) return null;
+      final data = res.body.isNotEmpty ? jsonDecode(res.body) : {};
+      return data['message'] as String? ?? '更改失敗';
+    } catch (_) {
+      return '更新失敗，請稍後再試';
+    }
   }
 }

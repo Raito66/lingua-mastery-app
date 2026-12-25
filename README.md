@@ -28,14 +28,15 @@ LinguaMastery 行動應用程式，使用 Flutter 開發，支援 Android 平台
 - Email 驗證流程
 - 忘記密碼 / 重設密碼（Token 手動輸入）
 - 單字書管理（⋮ 選單編輯 / 刪除）
-- 內建單字本一鍵加入（日文 N5、英文基礎）
+- 單字庫一鍵加入（日文 N5、N4、英文基礎、多益核心，附例句和中文翻譯）
+- 每日新單字目標（可自訂，達標後可繼續背）
 - 單字列表（含熟練度進度條 + 各等級統計 + 即時搜尋 + 熟練度篩選）
 - 閃卡學習模式（含自動朗讀 TTS + 🔊 手動重播 + 熟練度 badge）
 - 選擇題測驗（四選一，答後顯示綠✓紅✗）
 - 間隔重複複習（SRS）
 - 單字養成（每個單字是一隻生物，複習就是餵食，圖鑑可看孵化與進化進度）
 - 學習結果統計（全局 + 每本書獨立練習次數與準確率）
-- 每日學習 Streak（🔥 連續天數 + 今日練習數）
+- 每日學習 Streak（🔥 連續天數 + 今天背了幾個單字）
 - 會員專區（顯示名稱編輯、更改密碼、關於頁）
 
 ### 安裝（手機直接使用）
@@ -123,7 +124,8 @@ Mobile application for LinguaMastery, a gamified language learning platform. Bui
 - Email verification flow
 - Forgot password / password reset (manual token entry)
 - Vocabulary book management (⋮ menu for edit / delete)
-- One-click built-in word books (Japanese N5, basic English)
+- One-click word library (Japanese N5 and N4, basic English, TOEIC core words, with example sentences)
+- Daily new-word goal (adjustable; users can keep going after reaching it)
 - Word list screen (proficiency progress bar + level stats + search and filters)
 - Flashcard study mode (auto TTS + 🔊 manual replay + proficiency badge)
 - Multiple choice quiz (4 options, correct ✓ / wrong ✗ feedback)
@@ -195,6 +197,14 @@ lib/
 ---
 
 ## 更新日誌 / Changelog
+
+### v1.0.8 (2026-12-25)
+- 新增：單字庫頁面 — 日文 N5、N4、英文基礎、多益核心單字，可先預覽再加入，並標明來源與授權
+- 新增：例句的中文翻譯；編輯例句時可換行填寫翻譯
+- 新增：每日新單字目標，在會員專區調整，達標後可按「繼續背單字」
+- 新增：首頁與結算頁顯示今天背了幾個單字
+- 修正：連線失敗時誤顯示「沒有單字」，改為顯示錯誤並可重試
+- 修正：會員專區連點「儲存」時會多關掉一頁
 
 ### v1.0.7 (2026-12-25)
 - 新增：新增單字本時可直接加入內建的日文 N5、英文基礎單字本
@@ -310,6 +320,14 @@ lib/
 - 初始版本：登入、單字書管理、閃卡測驗、學習統計
 
 ---
+
+### v1.0.8 (2026-12-25)
+- Add: word library page — Japanese N5 and N4, basic English and TOEIC core words, with preview, sources and licences
+- Add: Chinese translations of example sentences; the example field accepts a second line for a translation
+- Add: daily new-word goal in the member area, and a button to keep going after reaching it
+- Add: the number of words practised today on the home and result pages
+- Fixed: connection errors are now shown with a retry button instead of "no words"
+- Fixed: tapping Save twice in the member area closed an extra page
 
 ### v1.0.7 (2026-12-25)
 - Add: the built-in Japanese N5 and basic English word books can be added from the new-book dialog

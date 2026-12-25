@@ -5,6 +5,7 @@ import '../services/word_service.dart';
 import '../services/auth_service.dart';
 import 'collection_screen.dart';
 import 'flashcard_screen.dart';
+import 'library_screen.dart';
 import 'quiz_screen.dart';
 import 'review_screen.dart';
 import 'stats_screen.dart';
@@ -24,10 +25,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _stats;
   Map<int, ({int due, int fresh})> _reviewCounts = {};
   int _streak = 0;
-  int _todayCount = 0;
+  int _todayWords = 0;
   bool _loading = true;
   bool _loadError = false;
-  bool _openingDialog = false;
   String _email = '';
 
   @override
@@ -58,7 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _stats = stats;
           _reviewCounts = reviewCounts;
           _streak = (streakData?['streak'] as int?) ?? 0;
-          _todayCount = (streakData?['todayCount'] as int?) ?? 0;
+          _todayWords = (streakData?['todayWords'] as int?) ?? 0;
           _loading = false;
         });
       }
@@ -69,14 +69,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _createBook() async {
-    if (_openingDialog) return; // 讀取清單期間連點，不重複開對話框
-    _openingDialog = true;
-    final builtinBooks = await WordService.getAvailableBuiltinBooks();
-    _openingDialog = false;
-    if (!mounted) return;
     final nameCtrl = TextEditingController();
     String selectedLanguage = 'JAPANESE';
-    bool submitting = false;
 
     await showDialog(
       context: context,
@@ -89,42 +83,25 @@ class _HomeScreenState extends State<HomeScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (builtinBooks.isNotEmpty) ...[
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text('直接加入內建單字本',
-                      style: TextStyle(color: Colors.white70, fontSize: 13)),
-                ),
-                for (final b in builtinBooks)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: ListTile(
-                      tileColor: const Color(0xFF7C6AFA).withOpacity(0.15),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      enabled: !submitting,
-                      title: Text(
-                          '${b.language == 'JAPANESE' ? '🇯🇵' : '🇺🇸'} ${b.name} · ${b.wordCount} 個單字',
-                          style: const TextStyle(color: Colors.white, fontSize: 14)),
-                      subtitle: Text('來源：${b.source}',
-                          style: const TextStyle(color: Colors.white38, fontSize: 11)),
-                      onTap: () async {
-                        setDialogState(() => submitting = true);
-                        final ok = await WordService.addBuiltinBook(b.key);
-                        // 對話框可能已先被關掉，加入成功仍要更新首頁
-                        if (ctx.mounted && ModalRoute.of(ctx)?.isCurrent == true) Navigator.pop(ctx);
-                        if (!mounted) return;
-                        if (ok) {
-                          _load();
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('加入失敗，請稍後再試')),
-                          );
-                        }
-                      },
-                    ),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _goToLibrary();
+                  },
+                  icon: const Icon(Icons.local_library_rounded, size: 18),
+                  label: const Text('從單字庫挑一本'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFB3A8FF),
+                    side: const BorderSide(color: Color(0xFF7C6AFA)),
                   ),
-                const Divider(color: Colors.white12, height: 32),
-              ],
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('或自己新增', style: TextStyle(color: Colors.white54, fontSize: 12)),
+              ),
               TextField(
                 controller: nameCtrl,
                 style: const TextStyle(color: Colors.white),
@@ -298,6 +275,14 @@ class _HomeScreenState extends State<HomeScreen> {
     nameCtrl.dispose();
   }
 
+  Future<void> _goToLibrary() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const LibraryScreen()),
+    );
+    if (mounted) _load();
+  }
+
   Future<void> _goToWordList(WordBook book) async {
     await Navigator.push(
       context,
@@ -350,6 +335,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       MaterialPageRoute(builder: (_) => const ProfileScreen()),
     );
+    if (mounted) _load(); // 可能改了每日目標，待複習數要更新
   }
 
   Future<void> _logout() async {
@@ -408,7 +394,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 24),
                       if (_stats != null) _buildStatsRow(),
                       const SizedBox(height: 32),
-                      _buildSectionTitle('我的單字本'),
+                      Row(
+                        children: [
+                          Expanded(child: _buildSectionTitle('我的單字本')),
+                          TextButton.icon(
+                            onPressed: _goToLibrary,
+                            icon: const Icon(Icons.local_library_rounded, size: 18),
+                            label: const Text('單字庫'),
+                            style: TextButton.styleFrom(foregroundColor: const Color(0xFFB3A8FF)),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 16),
                       if (_books.isEmpty)
                         Center(
@@ -419,7 +415,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const Text('📚', style: TextStyle(fontSize: 48)),
                                 const SizedBox(height: 12),
                                 Text(
-                                  '還沒有單字本\n點右下角 + 加入內建的日文、英文單字本',
+                                  '還沒有單字本\n到右上方的「單字庫」挑一本開始',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(color: Colors.white54, fontSize: 14),
                                 ),
@@ -512,7 +508,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           _buildStat('🔥 連續天數', '$_streak'),
           _buildDivider(),
-          _buildStat('📖 今日練習', '$_todayCount'),
+          _buildStat('📖 今日單字', '$_todayWords'),
           _buildDivider(),
           _buildStat('📊 學習次數', '$total'),
           _buildDivider(),

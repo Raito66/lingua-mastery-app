@@ -56,7 +56,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => FlashcardScreen(book: widget.book, isReviewMode: true),
+        builder: (_) => FlashcardScreen(book: widget.book, isReviewMode: true, keepGoing: true),
       ),
     );
     if (mounted) _load();

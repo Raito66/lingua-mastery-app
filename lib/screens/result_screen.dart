@@ -1,28 +1,26 @@
 import 'package:flutter/material.dart';
-import '../models/word_book.dart';
 import 'home_screen.dart';
-import 'flashcard_screen.dart';
 
 class ResultScreen extends StatelessWidget {
-  final WordBook? book;
-  final String language;
-  final String level;
   final int total;
   final int knownCount;
   final int dontKnowCount;
   final int xpGained;
   final List<String> evolved; // 這次孵化或進化的生物
+  final bool isReview;
+  final String? todaySummary; // 今天一共背了幾個單字
+  final VoidCallback onAgain;
 
   const ResultScreen({
     super.key,
-    this.book,
-    required this.language,
-    required this.level,
     required this.total,
     required this.knownCount,
     required this.dontKnowCount,
     required this.xpGained,
     this.evolved = const [],
+    this.isReview = false,
+    this.todaySummary,
+    required this.onAgain,
   });
 
   double get _accuracy => total == 0 ? 0 : knownCount / total;
@@ -104,6 +102,13 @@ class ResultScreen extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: Color(0xFFFFD54F), fontSize: 15)),
                       ),
+                    if (todaySummary != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Text(todaySummary!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Color(0xFF69F0AE), fontSize: 15, height: 1.6)),
+                      ),
                     const SizedBox(height: 32),
 
                     // ── 統計卡片 ──
@@ -160,16 +165,7 @@ class ResultScreen extends StatelessWidget {
                   Expanded(
                     flex: 2,
                     child: ElevatedButton(
-                      onPressed: book == null
-                          ? null
-                          : () {
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => FlashcardScreen(book: book!),
-                                ),
-                              );
-                            },
+                      onPressed: onAgain,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF7C6AFA),
                         foregroundColor: Colors.white,
@@ -177,7 +173,8 @@ class ResultScreen extends StatelessWidget {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         elevation: 0,
                       ),
-                      child: const Text('再練一次 🔄', style: TextStyle(fontSize: 15)),
+                      child: Text(isReview ? '繼續背單字' : '再練一次 🔄',
+                          style: const TextStyle(fontSize: 15)),
                     ),
                   ),
                 ],

@@ -95,7 +95,8 @@ class _WordListScreenState extends State<WordListScreen> {
     final wordCtrl = TextEditingController(text: editWord?.word ?? '');
     final readingCtrl = TextEditingController(text: editWord?.reading ?? '');
     final transCtrl = TextEditingController(text: editWord?.translation ?? '');
-    final exampleCtrl = TextEditingController(text: editWord?.example ?? '');
+    final exampleCtrl = TextEditingController(
+        text: [editWord?.example ?? '', editWord?.exampleTranslation ?? ''].where((t) => t.isNotEmpty).join('\n'));
     String selectedLevel = editWord?.apiLevel ?? '';
     String? errorMsg;
     bool saving = false;
@@ -141,7 +142,7 @@ class _WordListScreenState extends State<WordListScreen> {
                   ],
                   _field(transCtrl, '翻譯 *', hint: 'e.g. 貓'),
                   const SizedBox(height: 12),
-                  _field(exampleCtrl, '例句', hint: '選填'),
+                  _field(exampleCtrl, '例句', hint: '第一行寫例句，第二行可以寫翻譯', maxLines: null),
                   const SizedBox(height: 12),
                   // Level dropdown
                   DropdownButtonFormField<String>(
@@ -233,9 +234,10 @@ class _WordListScreenState extends State<WordListScreen> {
     transCtrl.dispose(); exampleCtrl.dispose();
   }
 
-  Widget _field(TextEditingController ctrl, String label, {String hint = ''}) {
+  Widget _field(TextEditingController ctrl, String label, {String hint = '', int? maxLines = 1}) {
     return TextField(
       controller: ctrl,
+      maxLines: maxLines,
       style: const TextStyle(color: Colors.white, fontSize: 14),
       decoration: InputDecoration(
         labelText: label,

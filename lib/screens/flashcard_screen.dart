@@ -10,8 +10,10 @@ import 'result_screen.dart';
 class FlashcardScreen extends StatefulWidget {
   final WordBook book;
   final bool isReviewMode;
+  final bool keepGoing; // 複習模式：達成今日目標後，繼續拿新單字
 
-  const FlashcardScreen({super.key, required this.book, this.isReviewMode = false});
+  const FlashcardScreen(
+      {super.key, required this.book, this.isReviewMode = false, this.keepGoing = false});
 
   @override
   State<FlashcardScreen> createState() => _FlashcardScreenState();
@@ -23,6 +25,9 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
   int _knownCount = 0;
   int _dontKnowCount = 0;
   bool _loading = true;
+  bool _error = false;
+  Widget? _result; // 這一輪的結果；和卡片在同一頁，上一頁才會等到全部結束才重新整理
+  late bool _keepGoing = widget.keepGoing;
 
   final FlutterTts _tts = FlutterTts();
   bool _disposed = false;
@@ -56,21 +61,45 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
   }
 
   Future<void> _loadWords() async {
-    final words = widget.isReviewMode
-        ? await WordService.getReviewWords(widget.book.id)
-        : await WordService.getStudyWords(widget.book.id);
-    if (mounted) {
+    if (mounted) setState(() { _loading = true; _error = false; });
+    try {
+      final words = widget.isReviewMode
+          ? await WordService.getReviewWords(widget.book.id, keepGoing: _keepGoing)
+          : await WordService.getStudyWords(widget.book.id);
+      if (!mounted) return;
       setState(() {
         _words = words;
         _loading = false;
       });
       if (words.isNotEmpty) _speak(words[0].word);
+    } catch (e) {
+      debugPrint('[FlashcardScreen._loadWords] error: $e');
+      if (mounted) setState(() { _loading = false; _error = true; });
     }
+  }
+
+  /// 再來一輪；複習模式會繼續拿新單字
+  Future<void> _again() async {
+    setState(() {
+      _loading = true;
+      _result = null;
+      _currentIndex = 0;
+      _knownCount = 0;
+      _dontKnowCount = 0;
+      _message = '';
+      _processing = false;
+      _keepGoing = true;
+    });
+    // 上一輪還沒送完的答案先送完，才不會又拿到同樣的單字
+    await Future.wait(_pendingFeeds).timeout(const Duration(seconds: 10), onTimeout: () => []);
+    _pendingFeeds.clear();
+    _evolved.clear();
+    await _loadWords();
   }
 
   bool _processing = false;
 
-  // 複習模式：送出後不等回應就換下一張，結果回來再顯示
+  // 送出後不等回應就換下一張，結果回來再顯示
   final List<Future<void>> _pendingFeeds = [];
   final List<String> _evolved = [];
   String _message = '';
@@ -84,7 +113,7 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
       if (widget.isReviewMode) {
         _pendingFeeds.add(_feed(word, wordId, known));
       } else {
-        WordService.submitResult(wordId, known).catchError((_) {});
+        _pendingFeeds.add(WordService.submitResult(wordId, known).catchError((_) {}));
       }
     }
     setState(() => known ? _knownCount++ : _dontKnowCount++);
@@ -116,27 +145,25 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
   }
 
   Future<void> _finish() async {
+    setState(() => _loading = true);
     // 等最後幾題的結果，才能列出這次進化的生物；網路太慢就不等
     await Future.wait(_pendingFeeds)
         .timeout(const Duration(seconds: 3), onTimeout: () => []);
-    // 等待期間使用者可能已按 X 離開，此時不能再換頁
-    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
-    final xpGained = _knownCount * 10;
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ResultScreen(
-          book: widget.book,
-          language: widget.book.language.toLowerCase(),
-          level: '',
-          total: _words.length,
-          knownCount: _knownCount,
-          dontKnowCount: _dontKnowCount,
-          xpGained: xpGained,
-          evolved: _evolved,
-        ),
-      ),
-    );
+    final todaySummary = await WordService.getTodaySummary();
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _result = ResultScreen(
+        total: _words.length,
+        knownCount: _knownCount,
+        dontKnowCount: _dontKnowCount,
+        xpGained: _knownCount * 10,
+        evolved: List.of(_evolved),
+        isReview: widget.isReviewMode,
+        todaySummary: todaySummary,
+        onAgain: _again,
+      );
+    });
   }
 
   @override
@@ -148,7 +175,9 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
       );
     }
 
-    if (_words.isEmpty) {
+    if (_result != null) return _result!;
+
+    if (_error || _words.isEmpty) {
       return Scaffold(
         backgroundColor: const Color(0xFF0D0D1A),
         appBar: AppBar(
@@ -158,8 +187,25 @@ class _FlashcardScreenState extends State<FlashcardScreen> {
             onPressed: () => Navigator.pop(context),
           ),
         ),
-        body: const Center(
-          child: Text('這本單字本還沒有單字', style: TextStyle(color: Colors.white54)),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                  _error
+                      ? '載入失敗，請重試'
+                      : widget.isReviewMode && widget.book.wordCount > 0
+                          ? '🎉\n這本的單字都學過了，按時複習就好'
+                          : '這本單字本還沒有單字',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white54, fontSize: 15, height: 2)),
+              if (_error)
+                TextButton(
+                  onPressed: _loadWords,
+                  child: const Text('重試', style: TextStyle(color: Color(0xFF7C6AFA))),
+                ),
+            ],
+          ),
         ),
       );
     }

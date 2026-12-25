@@ -11,7 +11,7 @@ class Word {
   final String reading;           // 假名讀音（日文用）
   final String romaji;            // 羅馬字（日文用）
   final String translation;       // 中文翻譯
-  final String example;           // 例句
+  final String example;           // 例句；從 API 來的只放原文，翻譯另放
   final String exampleTranslation;
   final String language;          // 'english' | 'japanese'
   final String level;             // 'beginner' | 'intermediate' | 'advanced'
@@ -50,14 +50,16 @@ class Word {
 
   // 從後端 API 解析
   factory Word.fromApiJson(Map<String, dynamic> json) {
+    // 例句第一行是原文，換行後是中文翻譯（自己新增的例句可能沒有翻譯）
+    final example = ((json['example'] as String?) ?? '').split('\n');
     return Word(
       id: json['id'].toString(),
       word: json['word'] as String,
       reading: (json['reading'] as String?) ?? '',
       romaji: '',
       translation: json['translation'] as String,
-      example: (json['example'] as String?) ?? '',
-      exampleTranslation: '',
+      example: example.first,
+      exampleTranslation: example.skip(1).join('\n'),
       language: (json['language'] as String).toLowerCase(),
       level: _mapLevel(json['level'] as String? ?? ''),
       proficiencyLevel: (json['proficiencyLevel'] as int?) ?? 0,
