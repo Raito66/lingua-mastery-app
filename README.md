@@ -46,6 +46,8 @@ LinguaMastery 行動應用程式，使用 Flutter 開發，支援 Android 平台
 3. 手機開啟檔案，允許「安裝未知來源應用程式」
 4. 安裝完成即可使用
 
+> 手機上有 v1.0.9 以前的版本時，請先移除。v1.1.0 起改用正式簽章和新的套件名稱，不會覆蓋舊版，兩個圖示會同時存在。單字和學習紀錄存在伺服器，重新登入就會回來。
+
 ### 本地開發
 
 #### 前置條件
@@ -63,6 +65,8 @@ flutter run
 > 注意：正式版（release）連線至 Render 正式環境（`https://lingua-mastery-api.onrender.com`）；
 > 開發版（debug）在 Android 模擬器上連線至本機後端（`http://10.0.2.2:8080`），需先啟動後端。
 > 用實機開發時，請修改 `lib/services/api_service.dart` 的 `baseUrl`。
+>
+> 沒有 `android/key.properties` 時，正式版會用測試簽章打包，可以自己安裝測試，但不能覆蓋從 Releases 下載的版本。
 
 ### 專案結構
 
@@ -147,6 +151,8 @@ Mobile application for LinguaMastery, a gamified language learning platform. Bui
 3. Open the file on your phone and allow "Install from unknown sources"
 4. Done — open the app and start learning
 
+> Remove v1.0.9 or older first. From v1.1.0 the app has a release key and a new package name, so it does not replace the old app and both icons would stay. Your words and progress are stored on the server and come back after you sign in.
+
 ### Local Development
 
 #### Prerequisites
@@ -164,6 +170,8 @@ flutter run
 > Release builds connect to the Render production API.
 > Debug builds connect to a backend on your computer from the Android emulator (`http://10.0.2.2:8080`), so start the backend first.
 > To develop on a physical phone, change `baseUrl` in `lib/services/api_service.dart`.
+>
+> Without `android/key.properties`, release builds are signed with the debug key. They work for your own testing but cannot replace the app downloaded from Releases.
 
 ### Project Structure
 
@@ -207,6 +215,12 @@ All three projects share one roadmap: see the [API README](https://github.com/Ra
 ---
 
 ## 更新日誌 / Changelog
+
+### v1.1.0 (2026-12-25)
+- 改善：登入維持 30 天，不用每天重新登入
+- 改善：手機桌面上的名稱改為「LinguaMastery」
+- 安全：改用正式簽章，套件名稱改為 `com.getlinguamastery.app`
+- 注意：請先移除 v1.0.9 以前的版本再安裝，之後的版本可以直接覆蓋更新
 
 ### v1.0.9 (2026-12-25)
 - 修正：登入次數過多時，不再誤顯示「Email 或密碼錯誤」
@@ -337,6 +351,12 @@ All three projects share one roadmap: see the [API README](https://github.com/Ra
 - 初始版本：登入、單字書管理、閃卡測驗、學習統計
 
 ---
+
+### v1.1.0 (2026-12-25)
+- Improved: stay signed in for 30 days instead of signing in every day
+- Improved: the app name on the home screen is now "LinguaMastery"
+- Security: the app is now signed with a release key, and its package name is `com.getlinguamastery.app`
+- Note: remove v1.0.9 or older before installing; later versions can be installed over this one
 
 ### v1.0.9 (2026-12-25)
 - Fixed: too many sign-in attempts no longer show "wrong email or password"

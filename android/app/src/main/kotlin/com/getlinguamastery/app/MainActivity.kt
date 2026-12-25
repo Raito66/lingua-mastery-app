@@ -1,4 +1,4 @@
-package com.example.lingua_mastery
+package com.getlinguamastery.app
 
 import io.flutter.embedding.android.FlutterActivity
 
