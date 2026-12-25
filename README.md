@@ -28,10 +28,12 @@ LinguaMastery 行動應用程式，使用 Flutter 開發，支援 Android 平台
 - Email 驗證流程
 - 忘記密碼 / 重設密碼（Token 手動輸入）
 - 單字書管理（⋮ 選單編輯 / 刪除）
+- 內建單字本一鍵加入（日文 N5、英文基礎）
 - 單字列表（含熟練度進度條 + 各等級統計 + 即時搜尋 + 熟練度篩選）
 - 閃卡學習模式（含自動朗讀 TTS + 🔊 手動重播 + 熟練度 badge）
 - 選擇題測驗（四選一，答後顯示綠✓紅✗）
 - 間隔重複複習（SRS）
+- 單字養成（每個單字是一隻生物，複習就是餵食，圖鑑可看孵化與進化進度）
 - 學習結果統計（全局 + 每本書獨立練習次數與準確率）
 - 每日學習 Streak（🔥 連續天數 + 今日練習數）
 - 會員專區（顯示名稱編輯、更改密碼、關於頁）
@@ -47,7 +49,7 @@ LinguaMastery 行動應用程式，使用 Flutter 開發，支援 Android 平台
 
 #### 前置條件
 
-- Flutter 3.x SDK
+- Flutter 3.35+ SDK
 - Android Studio（含 Android 模擬器）
 
 #### 安裝與啟動
@@ -57,8 +59,9 @@ flutter pub get
 flutter run
 ```
 
-> 注意：App 預設連線至 Render 正式環境（`https://lingua-mastery-api.onrender.com`）。
-> 本地開發若需連線至本機後端，請修改 `lib/services/api_service.dart` 的 `baseUrl`。
+> 注意：正式版（release）連線至 Render 正式環境（`https://lingua-mastery-api.onrender.com`）；
+> 開發版（debug）在 Android 模擬器上連線至本機後端（`http://10.0.2.2:8080`），需先啟動後端。
+> 用實機開發時，請修改 `lib/services/api_service.dart` 的 `baseUrl`。
 
 ### 專案結構
 
@@ -66,6 +69,9 @@ flutter run
 lib/
 ├── main.dart
 ├── models/
+│   ├── creature.dart
+│   ├── quiz_question.dart
+│   ├── user_stats.dart
 │   ├── word.dart
 │   └── word_book.dart
 ├── services/
@@ -75,6 +81,7 @@ lib/
 ├── widgets/
 │   └── flashcard_widget.dart # 閃卡元件（含熟練度 badge）
 └── screens/
+    ├── splash_screen.dart
     ├── login_screen.dart
     ├── verify_email_screen.dart
     ├── forgot_password_screen.dart
@@ -84,7 +91,10 @@ lib/
     ├── flashcard_screen.dart
     ├── quiz_screen.dart
     ├── review_screen.dart
-    └── result_screen.dart
+    ├── collection_screen.dart
+    ├── result_screen.dart
+    ├── stats_screen.dart
+    └── profile_screen.dart
 ```
 
 ---
@@ -113,10 +123,12 @@ Mobile application for LinguaMastery, a gamified language learning platform. Bui
 - Email verification flow
 - Forgot password / password reset (manual token entry)
 - Vocabulary book management (⋮ menu for edit / delete)
-- Word list screen (proficiency progress bar + level stats)
+- One-click built-in word books (Japanese N5, basic English)
+- Word list screen (proficiency progress bar + level stats + search and filters)
 - Flashcard study mode (auto TTS + 🔊 manual replay + proficiency badge)
 - Multiple choice quiz (4 options, correct ✓ / wrong ✗ feedback)
 - Spaced repetition review (SRS)
+- Word creatures (each word is a creature; reviewing feeds it, and a collection screen shows how they hatch and evolve)
 - Learning result statistics (global + per-book study count and accuracy)
 - Daily learning streak (🔥 consecutive days + today's count)
 - Member profile (edit display name, change password, About page)
@@ -132,7 +144,7 @@ Mobile application for LinguaMastery, a gamified language learning platform. Bui
 
 #### Prerequisites
 
-- Flutter 3.x SDK
+- Flutter 3.35+ SDK
 - Android Studio (with Android emulator)
 
 #### Install & Run
@@ -142,8 +154,9 @@ flutter pub get
 flutter run
 ```
 
-> The app connects to the Render production API by default.
-> For local backend, update `baseUrl` in `lib/services/api_service.dart`.
+> Release builds connect to the Render production API.
+> Debug builds connect to a backend on your computer from the Android emulator (`http://10.0.2.2:8080`), so start the backend first.
+> To develop on a physical phone, change `baseUrl` in `lib/services/api_service.dart`.
 
 ### Project Structure
 
@@ -151,6 +164,9 @@ flutter run
 lib/
 ├── main.dart
 ├── models/
+│   ├── creature.dart
+│   ├── quiz_question.dart
+│   ├── user_stats.dart
 │   ├── word.dart
 │   └── word_book.dart
 ├── services/
@@ -160,6 +176,7 @@ lib/
 ├── widgets/
 │   └── flashcard_widget.dart # Flashcard widget with proficiency badge
 └── screens/
+    ├── splash_screen.dart
     ├── login_screen.dart
     ├── verify_email_screen.dart
     ├── forgot_password_screen.dart
@@ -169,7 +186,10 @@ lib/
     ├── flashcard_screen.dart
     ├── quiz_screen.dart
     ├── review_screen.dart
-    └── result_screen.dart
+    ├── collection_screen.dart
+    ├── result_screen.dart
+    ├── stats_screen.dart
+    └── profile_screen.dart
 ```
 
 ---
