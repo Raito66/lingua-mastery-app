@@ -69,8 +69,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _createBook() async {
+    // 不手動 dispose：關閉動畫還沒跑完時輸入欄仍在使用，交給 GC 回收
     final nameCtrl = TextEditingController();
     String selectedLanguage = 'JAPANESE';
+    bool saving = false;
 
     await showDialog(
       context: context,
@@ -141,12 +143,13 @@ class _HomeScreenState extends State<HomeScreen> {
               child: const Text('取消', style: TextStyle(color: Colors.white54)),
             ),
             TextButton(
-              onPressed: () async {
+              onPressed: saving ? null : () async {
                 final name = nameCtrl.text.trim();
                 if (name.isEmpty) return;
-                final ok = await WordService.createBook(name, selectedLanguage);
-                if (!context.mounted) return;
-                Navigator.pop(ctx);
+                setDialogState(() => saving = true);
+                final ok = await WordService.createBook(name, selectedLanguage).catchError((_) => false);
+                if (!mounted) return;
+                if (ctx.mounted && ModalRoute.of(ctx)?.isCurrent == true) Navigator.pop(ctx);
                 if (ok) {
                   _load();
                 } else {
@@ -161,12 +164,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
-    nameCtrl.dispose();
   }
 
   Future<void> _editBook(WordBook book) async {
+    // 不手動 dispose：關閉動畫還沒跑完時輸入欄仍在使用，交給 GC 回收
     final nameCtrl = TextEditingController(text: book.name);
     String selectedLanguage = book.language;
+    bool saving = false;
 
     await showDialog(
       context: context,
@@ -252,12 +256,13 @@ class _HomeScreenState extends State<HomeScreen> {
               child: const Text('取消', style: TextStyle(color: Colors.white54)),
             ),
             TextButton(
-              onPressed: () async {
+              onPressed: saving ? null : () async {
                 final name = nameCtrl.text.trim();
                 if (name.isEmpty) return;
-                final ok = await WordService.updateBook(book.id, name, selectedLanguage);
-                if (!context.mounted) return;
-                Navigator.pop(ctx);
+                setDialogState(() => saving = true);
+                final ok = await WordService.updateBook(book.id, name, selectedLanguage).catchError((_) => false);
+                if (!mounted) return;
+                if (ctx.mounted && ModalRoute.of(ctx)?.isCurrent == true) Navigator.pop(ctx);
                 if (ok) {
                   _load();
                 } else {
@@ -272,7 +277,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
-    nameCtrl.dispose();
   }
 
   Future<void> _goToLibrary() async {

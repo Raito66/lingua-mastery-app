@@ -198,6 +198,13 @@ lib/
 
 ## 更新日誌 / Changelog
 
+### v1.0.9 (2026-12-25)
+- 修正：登入次數過多時，不再誤顯示「Email 或密碼錯誤」
+- 修正：網路慢時連點「新增」會建立兩本單字本，畫面還可能變全黑
+- 修正：關閉對話框時的輸入欄錯誤
+- 安全：改密碼後其他裝置會登出，目前這台維持登入
+- 安全：登入資料不再進入 Android 雲端備份
+
 ### v1.0.8 (2026-12-25)
 - 新增：單字庫頁面 — 日文 N5、N4、英文基礎、多益核心單字，可先預覽再加入，並標明來源與授權
 - 新增：例句的中文翻譯；編輯例句時可換行填寫翻譯
@@ -320,6 +327,13 @@ lib/
 - 初始版本：登入、單字書管理、閃卡測驗、學習統計
 
 ---
+
+### v1.0.9 (2026-12-25)
+- Fixed: too many sign-in attempts no longer show "wrong email or password"
+- Fixed: double-tapping Add on a slow network created two word books and could leave a black screen
+- Fixed: input field errors while dialogs were closing
+- Security: changing the password signs out other devices and keeps the current one signed in
+- Security: sign-in data is no longer included in Android cloud backups
 
 ### v1.0.8 (2026-12-25)
 - Add: word library page — Japanese N5 and N4, basic English and TOEIC core words, with preview, sources and licences

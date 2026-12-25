@@ -42,6 +42,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _editDisplayName() async {
+    // 不手動 dispose：關閉動畫還沒跑完時輸入欄仍在使用，交給 GC 回收
     final ctrl = TextEditingController(text: _profile?.displayName ?? '');
     String? error;
     bool saving = false;
@@ -104,10 +105,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
-    ctrl.dispose();
   }
 
   Future<void> _editDailyGoal() async {
+    // 不手動 dispose：關閉動畫還沒跑完時輸入欄仍在使用，交給 GC 回收
     final ctrl = TextEditingController(text: '${_profile?.dailyNewGoal ?? 10}');
     String? error;
     bool saving = false;
@@ -169,10 +170,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
-    ctrl.dispose();
   }
 
   Future<void> _changePassword() async {
+    // 不手動 dispose：關閉動畫還沒跑完時輸入欄仍在使用，交給 GC 回收
     final currentCtrl = TextEditingController();
     final newCtrl = TextEditingController();
     bool showCurrent = false;
@@ -253,16 +254,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       }
                       setDialogState(() { saving = true; error = null; });
                       final err = await AuthService.changePassword(cur, nw);
-                      if (!context.mounted) return;
+                      if (err == null && mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('密碼已更新')),
+                        );
+                      }
+                      if (!ctx.mounted || ModalRoute.of(ctx)?.isCurrent != true) return;
                       if (err != null) {
                         setDialogState(() { saving = false; error = err; });
                       } else {
                         Navigator.pop(ctx);
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('密碼已更新')),
-                          );
-                        }
                       }
                     },
               child: saving
@@ -276,8 +277,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
-    currentCtrl.dispose();
-    newCtrl.dispose();
   }
 
   Future<void> _logout() async {

@@ -69,7 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
         } else if (msg == 'EMAIL_NOT_VERIFIED') {
           setState(() { _emailNotVerified = true; _loading = false; });
         } else {
-          setState(() { _error = 'Email 或密碼錯誤'; _loading = false; });
+          setState(() { _error = msg; _loading = false; });
         }
       } else {
         final err = await AuthService.register(email, password, displayName);

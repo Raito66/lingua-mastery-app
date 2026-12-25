@@ -47,8 +47,9 @@ class AuthService {
       await prefs.setString('email', data['email']);
       return null;
     }
+    if (res.statusCode == 400 || res.statusCode == 401) return 'Email 或密碼錯誤';
     final data = res.body.isNotEmpty ? jsonDecode(res.body) : <String, dynamic>{};
-    return data['message'] as String? ?? 'ERROR';
+    return data['message'] as String? ?? '登入失敗，請稍後再試';
   }
 
   /// null = 成功（需驗證信），字串 = 錯誤訊息
@@ -145,7 +146,12 @@ class AuthService {
         'currentPassword': currentPassword,
         'newPassword': newPassword,
       });
-      if (res.statusCode == 200) return null;
+      if (res.statusCode == 200) {
+        // 改密碼後舊的登入會失效，換成新的 token
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('token', jsonDecode(res.body)['token']);
+        return null;
+      }
       final data = res.body.isNotEmpty ? jsonDecode(res.body) : {};
       return data['message'] as String? ?? '更改失敗';
     } catch (_) {

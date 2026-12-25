@@ -92,6 +92,7 @@ class _WordListScreenState extends State<WordListScreen> {
   // ── 新增 / 編輯 bottom sheet ─────────────────────────────────────────────
 
   Future<void> _showWordForm({Word? editWord}) async {
+    // 不手動 dispose：關閉動畫還沒跑完時輸入欄仍在使用，交給 GC 回收
     final wordCtrl = TextEditingController(text: editWord?.word ?? '');
     final readingCtrl = TextEditingController(text: editWord?.reading ?? '');
     final transCtrl = TextEditingController(text: editWord?.translation ?? '');
@@ -205,8 +206,9 @@ class _WordListScreenState extends State<WordListScreen> {
                               language: widget.book.language,
                             );
                           }
-                          if (ctx.mounted) Navigator.pop(ctx, true);
+                          if (ctx.mounted && ModalRoute.of(ctx)?.isCurrent == true) Navigator.pop(ctx, true);
                         } catch (e) {
+                          if (!ctx.mounted) return;
                           setSheetState(() { saving = false; errorMsg = e.toString().replaceFirst('Exception: ', ''); });
                         }
                       },
@@ -229,9 +231,6 @@ class _WordListScreenState extends State<WordListScreen> {
         ),
       ),
     );
-
-    wordCtrl.dispose(); readingCtrl.dispose();
-    transCtrl.dispose(); exampleCtrl.dispose();
   }
 
   Widget _field(TextEditingController ctrl, String label, {String hint = '', int? maxLines = 1}) {
